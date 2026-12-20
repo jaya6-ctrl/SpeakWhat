@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (Go 1.26)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: Unit tests (integration tests are build-tagged and excluded)
+        run: go test ./...
+      - name: Vet
+        run: go vet ./...
+
+  frontend:
+    name: Frontend (Node 24)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Unit tests
+        run: npm test
+      - name: Type-check and build
+        run: npm run build
+        env:
+          VITE_LIVEKIT_URL: wss://chat.example.com
+
+  compose:
+    name: Compose config
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shell syntax
+        run: for f in deploy/oneclick/*.sh; do sh -n "$f"; done
+      - name: Production stack (static config only, placeholder env)
+        run: docker compose --env-file .env.example -f docker-compose.yml config --quiet
+      - name: Development dependencies (static config only)
+        run: docker compose -f docker-compose.dev.yml config --quiet

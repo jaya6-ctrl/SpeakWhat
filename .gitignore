@@ -1,0 +1,50 @@
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+backend/.env
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+deploy/.env*
+deploy/certs/
+*.pem
+*.key
+*.crt
+*.p12
+secrets/
+acme.json
+
+# Build output, dependencies and caches
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+.gocache/
+.gotmp/
+.npm-cache/
+backend/server
+backend/bin/
+.gomodcache/
+
+# Local data, backups and runtime artifacts
+backups/
+release/
+.deployment-test/
+data/
+*.dump
+*.sql.gz
+*.log
+logs/
+coverage/
+*.out
+
+# Editor, OS and local personal configuration
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.claude/
+.codex/
+.agents/
+*.local

@@ -1,0 +1,194 @@
+# SpeakWhat 单机生产栈（默认且唯一的 Compose 生产方案）：
+# Traefik（HTTPS + TURN/TLS 复用 443）、nginx SPA、Go 后端、PostgreSQL、Redis、
+# LiveKit（SFU + 内置 TURN）、备份任务。所有密钥在首次启动时随机生成并持久化。
+#
+# 使用方式：复制 .env.example 为 .env 并填写真实域名/IP，然后
+#   docker compose up -d
+# 完整步骤、端口、TURN/TLS 与运维说明见 docs/DEPLOYMENT.md。
+name: speakwhat-online
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  # 一次性初始化：生成/保留持久密钥，渲染 LiveKit 配置与 Traefik 路由文件。
+  init:
+    image: alpine:3.22
+    entrypoint: ["sh", "/scripts/init.sh"]
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?Set APP_DOMAIN in .env}
+      TURN_DOMAIN: ${TURN_DOMAIN:?Set TURN_DOMAIN in .env}
+      PUBLIC_IP: ${PUBLIC_IP:?Set PUBLIC_IP in .env}
+    volumes:
+      - ./deploy/oneclick:/scripts:ro
+      - secrets:/secrets
+      - routes:/routes
+    logging: *logging
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: speakwhat
+      POSTGRES_DB: speakwhat
+      POSTGRES_PASSWORD_FILE: /secrets/postgres_password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - secrets:/secrets:ro
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U speakwhat -d speakwhat"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    logging: *logging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    entrypoint: ["sh", "-c", "exec /usr/local/bin/docker-entrypoint.sh redis-server --appendonly yes --appendfsync everysec --requirepass \"$$(cat /secrets/redis_password)\""]
+    volumes:
+      - redisdata:/data
+      - secrets:/secrets:ro
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$(cat /secrets/redis_password) redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    logging: *logging
+
+  livekit:
+    image: livekit/livekit-server@sha256:3497163e15c48fef6e7830c78716f9e9d5edc28abf7aa90b61c86e93bbc306b1
+    restart: unless-stopped
+    command: ["--config", "/secrets/livekit.yaml"]
+    ports:
+      - "7881:7881/tcp"
+      - "443:443/udp"
+      - "50000-50100:50000-50100/udp"
+    volumes:
+      - secrets:/secrets:ro
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    logging: *logging
+
+  # 直接挂载源码，在 golang 镜像内编译并运行；不依赖额外的镜像仓库。
+  backend:
+    image: golang:1.26.2-alpine
+    restart: unless-stopped
+    working_dir: /src
+    entrypoint: ["sh", "/scripts/backend.sh"]
+    environment:
+      GIN_MODE: release
+      GOCACHE: /go-build
+      CGO_ENABLED: "0"
+      GOMAXPROCS: "2"
+      ROOM_MAX_PARTICIPANTS: "10"
+    volumes:
+      - ./backend:/src:ro
+      - ./deploy/oneclick:/scripts:ro
+      - secrets:/secrets:ro
+      - gomod:/go/pkg/mod
+      - gobuild:/go-build
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      livekit:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 3s
+      start_period: 10m
+      retries: 6
+    logging: *logging
+
+  # 一次性构建：npm ci + TypeScript + Vite，把产物写入共享的 webdist 卷。
+  frontend-build:
+    image: node:24-alpine
+    working_dir: /build
+    entrypoint: ["sh", "/scripts/frontend.sh"]
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?Set APP_DOMAIN in .env}
+      VITE_LIVEKIT_URL: ${VITE_LIVEKIT_URL:?Set VITE_LIVEKIT_URL in .env}
+    volumes:
+      - ./frontend:/src:ro
+      - ./deploy/oneclick:/scripts:ro
+      - npmcache:/root/.npm
+      - webdist:/web
+    logging: *logging
+
+  frontend:
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    volumes:
+      - webdist:/usr/share/nginx/html:ro
+      - ./deploy/oneclick/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      frontend-build:
+        condition: service_completed_successfully
+      backend:
+        condition: service_healthy
+      setup:
+        condition: service_completed_successfully
+    logging: *logging
+
+  # 一次性初始化：生成私有首次邀请码并写入 invite_codes。不写入任何固定邀请码。
+  setup:
+    image: postgres:16-alpine
+    entrypoint: ["sh", "/scripts/setup.sh"]
+    volumes:
+      - ./deploy/oneclick:/scripts:ro
+      - secrets:/secrets
+    depends_on:
+      backend:
+        condition: service_healthy
+    logging: *logging
+
+  # 边缘入口：80/443 TCP。443 按 SNI 分流应用 HTTPS 与 TURN/TLS。
+  edge:
+    image: traefik:v3.6
+    restart: unless-stopped
+    command: ["--configFile=/etc/traefik/traefik.yml"]
+    ports:
+      - "80:80/tcp"
+      - "443:443/tcp"
+    volumes:
+      - ./deploy/oneclick/traefik.yml:/etc/traefik/traefik.yml:ro
+      - routes:/etc/traefik/routes:ro
+      - certificates:/certificates
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    logging: *logging
+
+  # 仅维护时使用：docker compose --profile maintenance run --rm backup
+  # 由 deploy/oneclick/backup.sh 调用，将 secrets 与 certificates 打到 stdout。
+  backup:
+    image: alpine:3.22
+    profiles: [maintenance]
+    entrypoint: ["tar", "czf", "-", "-C", "/", "secrets", "certificates"]
+    volumes:
+      - secrets:/secrets:ro
+      - certificates:/certificates:ro
+
+volumes:
+  pgdata:
+  redisdata:
+  secrets:
+  certificates:
+  routes:
+  webdist:
+  gomod:
+  gobuild:
+  npmcache:

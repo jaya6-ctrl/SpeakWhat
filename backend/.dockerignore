@@ -1,0 +1,14 @@
+# Never bake local secrets, caches, test artifacts or build outputs into an optional image.
+.git
+.gocache
+.gotmp
+.gomodcache
+.deployment-test
+backups
+release
+.env
+.env.*
+server
+bin
+*.log
+*.out

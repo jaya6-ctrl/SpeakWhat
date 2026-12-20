@@ -1,0 +1,76 @@
+/* Gaming sample: neutral surfaces; color communicates actions and live state. */
+:root { --bg:#f3f3f3; --surface:#fff; --surface-alt:#ededed; --ink:#181818; --muted:#666; --line:#d8d8d8; --accent:#2864dc; --accent-hover:#1c50bc; --accent-soft:#e8efff; --shadow:none; }
+:root[data-theme="dark"] { --bg:#080808; --surface:#151515; --surface-alt:#202020; --ink:#f2f2f2; --muted:#a3a3a3; --line:#2b2b2b; --accent:#80aaff; --accent-hover:#a6c3ff; --accent-soft:#202020; --shadow:none; }
+@media(prefers-color-scheme:dark) { :root:not([data-theme="light"]):not([data-theme="dark"]) { --bg:#080808; --surface:#151515; --surface-alt:#202020; --ink:#f2f2f2; --muted:#a3a3a3; --line:#2b2b2b; --accent:#80aaff; --accent-hover:#a6c3ff; --accent-soft:#202020; --shadow:none; } }
+.app-sidebar { background:var(--bg); }
+:root[data-theme="dark"] .app-sidebar { background:#0d0d0d; }
+.app-logo { letter-spacing:-.8px; font-weight:800; }
+.brand-mark { font-family:inherit; font-style:italic; font-weight:900; }
+.main-nav a.active { box-shadow:inset 3px 0 var(--accent); }
+.button { transition:background .16s, border-color .16s, transform .12s; }
+.button:active:not(:disabled) { transform:scale(.97); }
+.button.primary { background:#2864dc; color:#fff; border-color:#2864dc; }
+.button.primary:hover:not(:disabled) { background:#3473f1; }
+.gaming-directory { max-width:1480px; }
+.gaming-directory .page-heading h1, .gaming-room h1 { font-size:clamp(25px,2.4vw,34px); font-weight:800; letter-spacing:-.8px; }
+.squad-banner { display:flex; justify-content:space-between; align-items:center; gap:24px; padding:30px 34px; margin-bottom:28px; border:1px solid var(--line); border-left:4px solid var(--accent); background:var(--surface); border-radius:8px 24px 8px 8px; overflow:hidden; }
+.squad-banner h2 { font-size:clamp(22px,2.5vw,34px); font-weight:800; letter-spacing:-1px; }
+.squad-banner p { margin:10px 0 22px; color:var(--muted); font-size:14px; }
+.squad-art { width:205px; height:125px; flex-shrink:0; color:var(--muted); opacity:.6; transform:rotate(-12deg); }
+.squad-shortcuts { display:flex; flex-wrap:wrap; gap:10px; }
+.squad-shortcuts a { color:var(--ink); text-decoration:none; border:1px solid var(--line); padding:8px 12px; border-radius:6px; font-size:12px; }
+.squad-shortcuts a:hover { border-color:var(--accent); }
+.squad-shortcuts span { color:var(--muted); margin-left:8px; }
+.directory-section-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
+.directory-section-heading h2 { font-size:17px; }
+.directory-section-heading > span { font-size:12px; }
+.gaming-directory .directory-toolbar { margin-bottom:24px; }
+.gaming-directory .room-grid { grid-template-columns:repeat(auto-fill,minmax(265px,1fr)); gap:18px; }
+.gaming-directory .directory-card { border-radius:12px; transition:border-color .18s; }
+.gaming-directory .directory-card:hover, .gaming-directory .directory-card:focus-within { border-color:var(--muted); }
+.gaming-directory .card-top { height:110px; position:relative; align-items:center; background:var(--surface-alt); border-bottom:1px solid var(--line); overflow:hidden; }
+.gaming-directory .room-monogram { width:60px; height:60px; display:grid; place-items:center; border:1px solid var(--muted); border-radius:16px 5px 16px 5px; color:var(--ink); font-size:28px; transform:rotate(-6deg); }
+.card-live-label { margin-left:16px; margin-right:auto; color:var(--muted); font-size:12px; }
+.gaming-directory .favorite-button { align-self:flex-start; color:var(--muted); transition:transform .18s,color .18s; }
+.gaming-directory .favorite-button[aria-pressed="true"] { color:#d49d34; transform:rotate(-12deg); }
+.gaming-directory .card-title-row h2 { font-size:18px; font-weight:700; }
+.gaming-directory .card-bottom { padding-top:14px; border-top:1px solid var(--line); }
+.gaming-directory .card-bottom .button { padding:9px 15px; color:var(--accent); }
+.room-skeleton { height:300px; border:1px solid var(--line); border-radius:12px; padding:18px; background:var(--surface); }
+.room-skeleton div { height:90px; background:var(--surface-alt); margin:-18px -18px 24px; }
+.room-skeleton span { display:block; height:15px; width:70%; margin-top:18px; background:var(--surface-alt); }
+.room-skeleton span:last-child { width:45%; }
+.app-main .gaming-room { max-width:1480px; padding:28px 32px; }
+.room-back { font-size:12px; color:var(--muted); text-decoration:none; }
+.gaming-room .room-header { border-bottom:1px solid var(--line); padding-bottom:22px; }
+.app-main .gaming-room .room-layout { grid-template-columns:minmax(0,1.45fr) minmax(310px,1fr); gap:22px; }
+.gaming-room .room-sidebar { display:flex; flex-direction:column; gap:16px; }
+.gaming-room .members-panel { order:-1; min-height:330px; padding:24px; background:var(--bg); }
+.squad-hint { font-size:12px; margin:6px 0 18px; }
+.gaming-room .member-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:12px; }
+.gaming-room .member-row { display:flex; flex-direction:column; align-items:center; text-align:center; padding:24px 12px 18px; min-height:165px; border:1px solid var(--line); border-radius:12px; background:var(--surface); transition:border-color .18s,background .18s; }
+.gaming-room .avatar { width:62px; height:62px; font-size:25px; border-radius:20px; margin-bottom:4px; transition:box-shadow .18s; }
+.gaming-room .avatar.speaking { background:var(--surface-alt); border-color:var(--accent); box-shadow:0 0 0 4px color-mix(in srgb,var(--accent),transparent 80%); }
+.gaming-room .member-speaking { border-color:var(--accent); }
+.gaming-room .member-name { font-size:14px; }
+.gaming-room .member-name a { text-decoration:none; color:var(--ink); }
+.gaming-room .member-tags { justify-content:center; margin-top:6px; min-height:15px; }
+.gaming-room .member-host .member-tags { color:#bd8a30; }
+.gaming-room .member-menu { position:absolute; top:5px; right:6px; }
+.gaming-room .voice-controls { padding:20px 24px; border-left:3px solid var(--accent); }
+.gaming-room .mic-button { max-width:300px; }
+.network-details { border:1px solid var(--line); border-radius:9px; }
+.network-details > summary { cursor:pointer; padding:15px 20px; font-size:12px; }
+.network-details > summary span { color:var(--muted); float:right; }
+.network-details .connection-panel { border:0; border-top:1px solid var(--line); }
+.gaming-room .chat-panel { height:calc(100dvh - 195px); min-height:480px; border-radius:12px; }
+.gaming-room .chat-heading { background:var(--surface-alt); }
+.gaming-room .chat-message { border-bottom:1px solid var(--line); padding:14px 0; }
+.gaming-room .chat-composer input { background:var(--bg); min-width:0; }
+.app-dialog[open] { animation:dialog-in .18s ease-out; }
+.app-dialog::backdrop { background:#000a; }
+.call-dock { animation:dialog-in .18s ease-out; border-top:2px solid var(--accent); }
+@keyframes dialog-in { from { opacity:0; transform:translateY(8px) scale(.985); } to { opacity:1; transform:none; } }
+@media(max-width:1050px) { .app-main .gaming-room .room-layout { grid-template-columns:minmax(0,1fr); } .gaming-room .chat-panel { height:480px; } }
+@media(max-width:760px) { .squad-banner { padding:23px 20px; } .squad-art { display:none; } .gaming-directory .room-grid { grid-template-columns:1fr; } .app-main .gaming-room { padding:20px 16px; } .gaming-room .member-list { grid-template-columns:repeat(2,minmax(0,1fr)); } .gaming-room .members-panel { padding:16px; min-height:240px; } .gaming-room .room-header { align-items:flex-start; } .gaming-room .header-actions { justify-content:flex-end; } .directory-section-heading > span { font-size:11px; } }
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; } }

@@ -1,0 +1,16 @@
+# 本地开发用 LiveKit 配置（与 docker-compose.dev.yml 配合）。
+# 这里的 devkey / devsecret 仅供本机开发，绝不能用于公网。
+# 生产配置由 deploy/oneclick/init.sh 根据 .env 渲染到 secrets 卷，见 docs/DEPLOYMENT.md。
+port: 7880
+
+rtc:
+  tcp_port: 7881
+  port_range_start: 50000
+  port_range_end: 50100
+  use_external_ip: false
+
+keys:
+  devkey: devsecret
+
+# 生产环境使用根目录 docker-compose.yml：LiveKit 内置 TURN/UDP 443 与 TURN/TLS 443
+# （由 Traefik 终止 TLS 后转发，无需单独的 coturn 或证书挂载）。

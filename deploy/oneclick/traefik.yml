@@ -1,0 +1,25 @@
+# Traefik 静态配置。动态路由文件由 init 容器根据 APP_DOMAIN / TURN_DOMAIN
+# 渲染到 routes 卷的 /etc/traefik/routes/routes.yml。
+entryPoints:
+  web:
+    address: ':80'
+    http:
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+  websecure:
+    address: ':443'
+providers:
+  file:
+    directory: /etc/traefik/routes
+    watch: true
+certificatesResolvers:
+  letsencrypt:
+    acme:
+      storage: /certificates/acme.json
+      httpChallenge:
+        entryPoint: web
+log:
+  level: INFO
+# No access log: signalling URLs contain bearer tokens.

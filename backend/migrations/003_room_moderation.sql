@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS room_moderation (
+  room_id UUID NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  text_muted BOOLEAN NOT NULL DEFAULT FALSE,
+  voice_muted BOOLEAN NOT NULL DEFAULT FALSE,
+  PRIMARY KEY (room_id, user_id)
+);

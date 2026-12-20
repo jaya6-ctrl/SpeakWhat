@@ -1,0 +1,45 @@
+# 本地开发依赖：PostgreSQL、Redis、LiveKit（SFU）。
+# 后端与前端在宿主机上直接运行（见 README「本地开发」）。
+# 这里只使用本地开发凭据（speakwhat / devkey / devsecret），切勿用于公网。
+# 生产环境只有一个方案：仓库根目录 docker-compose.yml，说明见 docs/DEPLOYMENT.md。
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: speakwhat
+      POSTGRES_PASSWORD: speakwhat
+      POSTGRES_DB: speakwhat
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U speakwhat"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "16379:6379"
+    volumes:
+      - redisdata:/data
+
+  livekit:
+    image: livekit/livekit-server:latest
+    command: --config /etc/livekit.yaml
+    ports:
+      - "7880:7880"
+      - "7881:7881"
+      - "7882:7882/udp"
+      - "50000-50100:50000-50100/udp"
+    volumes:
+      - ./livekit.yaml:/etc/livekit.yaml
+
+  # TURN：本地开发直连 LiveKit，不启用 TURN；生产栈由 LiveKit 内置 TURN 提供兜底，
+  # 完整配置见根目录 docker-compose.yml 与 docs/DEPLOYMENT.md。
+
+volumes:
+  pgdata:
+  redisdata:

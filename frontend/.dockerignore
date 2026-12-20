@@ -1,0 +1,11 @@
+# Never bake local secrets, dependencies, build outputs or backups into an optional image.
+.git
+node_modules
+dist
+.vite
+.env
+.env.*
+backups
+release
+*.log
+*.tsbuildinfo
